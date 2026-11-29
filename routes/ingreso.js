@@ -1,11 +1,22 @@
 const router = require('express').Router();
 const db = require('../db');
 
-// Distancia máxima para aceptar un rostro. Más bajo = más estricto; más alto = deja pasar a más gente.
-// 0.6 es el valor típico de face-api; ajústenlo probando con ustedes mismos.
+/**
+ * Qué tan parecido tiene que ser un rostro para dejarlo pasar.
+ * Si el número es más bajo, es más exigente; si es más alto, deja pasar a más gente.
+ * 0.6 es el valor que se suele usar con face-api, pero se puede ir probando.
+ */
 const UMBRAL = 0.6;
 
-// Distancia euclidiana entre dos descriptores de 128 números
+
+/**
+ * Mide que tan diferentes son dos rostros comparando sus descriptores 
+ * Entre más pequeño sea el resultado, más se parecen
+ * 
+ * @param {number[]} a descriptor del primer rostro
+ * @param {number[]} b descriptor del segundo rostro
+ * @return {number} que tan diferentes son los dos rostros
+ */
 function distancia(a, b) {
   let suma = 0;
   for (let i = 0; i < a.length; i++) {
@@ -15,11 +26,31 @@ function distancia(a, b) {
   return Math.sqrt(suma);
 }
 
+
+/**
+ * Revisa que el descritor del rostro venga bien, es decir
+ * que sea una lista de 128 numeros
+ * 
+ * @param {*} d lo que se quiere revisar
+ * @return {boolean} true si viene bien, false si no
+ */
 function descriptorValido(d) {
   return Array.isArray(d) && d.length === 128 &&
          d.every(n => typeof n === 'number' && Number.isFinite(n));
 }
 
+
+/**
+ * Ruta para dejar entrar a alguien con el reconocimiento de su rostro.
+ * Recibe el rostro que capto la camara y lo compara con los de los
+ * estudiantes registrados para ver cual se les parece mas. si se parece
+ * lo suficiente lo deja pasar y si no, lo rechaza.
+ * Todos los intentos se guardan en el historial, incluso los rechazados.
+ * 
+ * @param {number[]} req.body.descriptor rostro captado por la camara
+ * @return {object} json con el resultado ('permitido' o 'denegado') y 
+ *                  el nombre del estudiante, o null si nlo reconocio
+ */
 router.post('/verificar', async (req, res) => {
   const { descriptor } = req.body || {};
   if (!descriptorValido(descriptor)) {
@@ -68,6 +99,16 @@ router.post('/verificar', async (req, res) => {
   }
 });
 
+
+/**
+ * Guarda el intento de ingreso en el historial y le responde a quien lo intento.
+ * se usa cuando entran con QR o con el documento. Si no se encontro 
+ * al estudiante, el intento queda guardado como rechazado.
+ * 
+ * @param {object} res respuesta que se le envia al usuario
+ * @param {object|null} estudainte estudiante encontrado, o null si no existe
+ * @param {string} metodo forma en que intento entrar ('qr' o 'documento')
+ */
 async function responderIntento(res, estudiante, metodo) {
   const permitido = estudiante !== null;
   const resultado = permitido ? 'permitido' : 'denegado';
@@ -96,7 +137,15 @@ router.post('/qr', async (req, res) => {
   }
 });
   
-  
+
+/**
+ * Ruta para dejar entrar a alguien con su codigo QR.
+ * Busca si hay un estudiante activo con ese codigo y guarda el intento.
+ * 
+ * @param {string} req.body.codigo codigo que se leyo del QR
+ * @return {object} json con el resultado ('permitido' o 'denegado') y
+ *                  el nombre del estudiante, o null si no lo encontro.
+ */  
 router.post('/documento', async (req, res) => {
   const { documento } = req.body || {};
   // la columna "documento" es VARCHAR(20)

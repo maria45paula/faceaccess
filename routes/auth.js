@@ -60,14 +60,11 @@ router.post('/login', async (req, res) => {
     res.status(500).json({ error: 'Error del servidor' });
   }
 });
-/**
- * Cierra la sesiòn del usuario y eliminar los datos
- * que estaban asustados guaradados ens te*/
 
 
 /**
  * cierra la sesiòn de usuario y elimina los datos
- * que estaban guardadosen ella 
+ * que estaban guardadosen en ella 
  * 
  * @return {object} confirma que la sesiòn fu cerrada */
 router.post('/logout', (req, res) => {

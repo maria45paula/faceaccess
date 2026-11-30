@@ -5,15 +5,31 @@ const { requireLogin, requireAdmin } = require('../middleware/auth');
 router.use(requireLogin);
 router.use(requireAdmin);
 
-const LIMITE = 500;   // máximo de registros por consulta, para que la página no se ponga lenta
+const LIMITE = 500;   // maximo de registros por consulta, para que la pagina no se ponga lenta
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;       // el formato que entrega <input type="date">: 2026-11-19
 const METODOS = ['rostro', 'qr', 'documento'];
 const RESULTADOS = ['permitido', 'denegado'];
 
-// Un filtro solo cuenta si llegó como texto (así se evitan listas u objetos raros en la URL)
+
+/**
+ * Limpia un filtro que llego en la URL. Solo lo acepta si es texto
+ * (asi se evitan listas u objetos raros) y le quita los espacios de los lados.
+ *
+ * @param {*} v valor que llego en la URL
+ * @return {string} el texto limpio, o '' si no era texto
+ */
 const texto = v => (typeof v === 'string' ? v.trim() : '');
-// Además del formato, revisa que el día exista (el 31 de febrero no existe). Se arma la fecha y se compara con lo escrito.
+
+
+/**
+ * Revisa que una fecha este bien escrita (AAAA-MM-DD) y que el dia exista.
+ * por ejemplo, el 31 de febrero no existe. para comprobarlo se arma la 
+ * fecha y se compara con lo que escribio la persona.
+ * 
+ * @param {string} f fecha escrita como AAAA-MM-DD
+ * @return {boolean} true si la fecha es valida, false si no.
+ */
 function fechaValida(f) {
   if (!FECHA.test(f)) return false;
   const [anio, mes, dia] = f.split('-').map(Number);
@@ -22,6 +38,20 @@ function fechaValida(f) {
 }
 
 
+/**
+ * Ruta que devuelve el historial de ingresos para mostrarlo en la pagina.
+ * se pueden filtrar los resultados por fechas, metodo, resultado y por 
+ * estudiante (nombre o docuemnto). solo toma en cuenta los filtros que 
+ * lleguen, y si alguno no es valido responde con un error 400.
+ * Devuelve maximo LIMITE registros, los mas recientes primero.
+ * 
+ * @param {string} req.query.desde fecha desde la que se quiere ver (AAA-MM-DD)
+ * @param {string} req.query.hasta fecha hasta la que se quiere ver (AAA-MM-DD)
+ * @param {string} req.query.metodo 'rostro', 'qr' o 'documento'
+ * @param {string} req.query.resultado 'permitido' o 'denegado'
+ * @param {string} req.query.estudiante parte del nombre o de documento del estudiante 
+ * @return {object[]} json con la lista de ingresos encontrados.
+ */
 router.get('/', async (req, res) => {
   const desde = texto(req.query.desde);
   const hasta = texto(req.query.hasta);

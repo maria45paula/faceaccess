@@ -2,8 +2,12 @@ const el = id => document.getElementById(id);
     const video = el('video');
     const btn = el('btnVerificar');
     const btnQR = el('btnQR');
-    const btnDoc = el('btnDocumento');
     const inputDoc = el('documento');
+    const btnDoc = el('btnDocumento');
+// Permitir únicamente números en el documento.
+    inputDoc.addEventListener('input', () => {
+      inputDoc.value = inputDoc.value.replace(/[^0-9]/g, '');
+    });    
     const TIEMPO_MAXIMO_BUSQUEDA = 10000;
     const TIEMPO_MAXIMO_QR = 15000;
     const META_RAPIDEZ = 3000;

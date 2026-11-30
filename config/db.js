@@ -2,7 +2,7 @@
 const mysql = require('mysql2/promise');
 
 /**
- * pool de conexiones a MySQUL, compartido por todas las rutas 
+ * pool de conexiones a MySQL, compartido por todas las rutas 
  * Mantiene hasta 10 conexiones abiertas para reutilizarlas.
  * @type {import ('mysql2/promise').pool}
  */

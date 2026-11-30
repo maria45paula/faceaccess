@@ -44,6 +44,11 @@ async function registrar(req, res) {
   if (!nombre || !documento) {
     return res.status(400).json({ error: 'Complete todos los campos obligatorios' });
   }
+    if (!/^[0-9]{1,20}$/.test(String(documento).trim())) {
+    return res.status(400).json({
+      error: 'El documento debe contener únicamente números'
+    });
+  }
   if (!autorizacion) {
     return res.status(400).json({ error: 'Debe aceptar el uso de datos para continuar' });
   }

@@ -83,10 +83,12 @@ async function verificarQR(req, res) {
 
 async function verificarDocumento(req, res) {
   const { documento } = req.body || {};
-  if (typeof documento !== 'string' || !documento.trim() ||
-      documento.trim().length > 20) {
-    return res.status(400).json({ error: 'No se recibió un número de documento válido' });
-  }
+if (typeof documento !== 'string' ||
+    !/^[0-9]{1,20}$/.test(documento.trim())) {
+  return res.status(400).json({
+    error: 'El documento debe contener únicamente números'
+  });
+}
   try {
     const estudiante = await IngresoModel.buscarPorDocumento(documento.trim());
     await registrarIntento(res, estudiante, 'documento');
